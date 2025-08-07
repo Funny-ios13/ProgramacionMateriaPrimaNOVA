@@ -35,9 +35,20 @@
         .dragging { opacity: 0.5; background: #2563eb; }
         .drag-handle { cursor: grab; }
         .drag-handle:active { cursor: grabbing; }
-        /* Custom Toggle Switch */
         #color-toggle:checked ~ .dot { transform: translateX(100%); }
         #color-toggle:checked ~ .block { background-color: #2563eb; }
+        
+        /* Smart logo for dark mode */
+        .dark .nova-logo-img {
+            filter: invert(1) hue-rotate(180deg);
+        }
+
+        .table-section-header {
+            background-color: #e5e7eb; /* gray-200 */
+        }
+        .dark .table-section-header {
+            background-color: #374151; /* gray-700 */
+        }
     </style>
     <script>
       tailwind.config = {
@@ -60,9 +71,14 @@
 
             <!-- Header -->
             <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Programación de Materia Prima</h1>
-                    <p class="text-gray-500 dark:text-gray-400 mt-1">Conectado a Trello</p>
+                <div class="flex items-center gap-4">
+                    <img src="https://i.imgur.com/BSIgYSz.png" alt="Nova Alimentos Logo" class="nova-logo-img h-12 w-auto">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Programación de Materia Prima</h1>
+                        <p class="text-gray-500 dark:text-gray-400 mt-1">
+                           Semana No: <span id="week-number" contenteditable="true" class="font-semibold p-1 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"></span>
+                        </p>
+                    </div>
                 </div>
                 <div class="flex items-center space-x-2 mt-4 sm:mt-0">
                     <button id="theme-toggle" class="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 focus:ring-offset-gray-100 dark:focus:ring-offset-gray-900">
@@ -73,59 +89,30 @@
             </header>
 
             <!-- Loading / Setup Instructions -->
-            <div id="loading-indicator" class="flex flex-col justify-center items-center h-64 text-center">
-                <!-- Content changes based on state -->
-            </div>
+            <div id="loading-indicator" class="flex flex-col justify-center items-center h-64 text-center"></div>
             
             <!-- Main Content (hidden until data loads) -->
             <main id="main-content" class="hidden">
-                <!-- Dashboard, Table, etc. -->
                 <section id="dashboard" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-                    <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md card-enter" style="animation-delay: 100ms;"><h3 class="font-semibold text-gray-600 dark:text-gray-300">Objetivo Semanal en Planta</h3><div class="flex items-center justify-between mt-2"><span id="total-quantity-progress" class="text-2xl font-bold text-gray-900 dark:text-white">0 Kg</span><span id="weekly-goal-text" class="text-sm font-medium text-gray-500 dark:text-gray-400">/ 5000 Kg</span></div><div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 mt-3"><div id="progress-bar" class="bg-primary-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div></div></div>
-                    <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md card-enter" style="animation-delay: 200ms;"><h3 class="font-semibold text-gray-600 dark:text-gray-300">Total Proveedores</h3><p id="provider-count" class="text-3xl font-bold text-gray-900 dark:text-white mt-3">0</p></div>
-                    <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md card-enter" style="animation-delay: 300ms;"><h3 class="font-semibold text-gray-600 dark:text-gray-300">Promedio Diario</h3><p id="daily-average" class="text-3xl font-bold text-gray-900 dark:text-white mt-3">0 Kg</p></div>
+                    <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md card-enter" style="animation-delay: 100ms;"><h3 class="font-semibold text-gray-600 dark:text-gray-300">Total Materia Prima</h3><p id="mp-total" class="text-3xl font-bold text-gray-900 dark:text-white mt-3">0 Kg</p></div>
+                    <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md card-enter" style="animation-delay: 200ms;"><h3 class="font-semibold text-gray-600 dark:text-gray-300">Total Florets</h3><p id="florets-total" class="text-3xl font-bold text-gray-900 dark:text-white mt-3">0 Kg</p></div>
+                    <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md card-enter" style="animation-delay: 300ms;"><h3 class="font-semibold text-gray-600 dark:text-gray-300">Total Proveedores</h3><p id="provider-count" class="text-3xl font-bold text-gray-900 dark:text-white mt-3">0</p></div>
                     <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md card-enter" style="animation-delay: 400ms;"><h3 class="font-semibold text-gray-600 dark:text-gray-300">Día de Mayor Carga</h3><p id="peak-day" class="text-3xl font-bold text-gray-900 dark:text-white mt-3">-</p></div>
-                    <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md md:col-span-2 lg:col-span-2 card-enter h-80" style="animation-delay: 500ms;"><h3 class="font-semibold text-gray-600 dark:text-gray-300 mb-4">Distribución Diaria</h3><canvas id="daily-chart"></canvas></div>
+                    <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md md:col-span-2 lg:col-span-2 card-enter h-80" style="animation-delay: 500ms;"><h3 class="font-semibold text-gray-600 dark:text-gray-300 mb-4">Distribución Diaria (General)</h3><canvas id="daily-chart"></canvas></div>
                     <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md md:col-span-2 lg:col-span-2 card-enter h-80" style="animation-delay: 600ms;"><h3 class="font-semibold text-gray-600 dark:text-gray-300 mb-4">Contribución por Proveedor</h3><canvas id="provider-chart"></canvas></div>
                 </section>
                 <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md">
                     <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
-                        <div class="relative w-full md:w-1/3">
-                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                            <input type="text" id="filter-input" placeholder="Filtrar por proveedor..." class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition">
-                        </div>
-                        <div class="flex items-center space-x-3 flex-wrap gap-2">
-                             <label for="color-toggle" class="flex items-center cursor-pointer">
-                                <span class="mr-2 text-sm font-medium text-gray-600 dark:text-gray-300">Colores Diferentes</span>
-                                <div class="relative">
-                                    <input type="checkbox" id="color-toggle" class="sr-only">
-                                    <div class="block bg-gray-200 dark:bg-gray-600 w-10 h-6 rounded-full"></div>
-                                    <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition"></div>
-                                </div>
-                            </label>
-                            <button id="export-excel" class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"><i class="fas fa-file-excel"></i> Excel</button>
-                            <button id="export-csv" class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"><i class="fas fa-file-csv"></i> CSV</button>
-                            <button id="add-provider-btn" class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors"><i class="fas fa-plus"></i> Añadir</button>
-                        </div>
+                        <div class="relative w-full md:w-1/3"><i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i><input type="text" id="filter-input" placeholder="Filtrar por proveedor..." class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500"></div>
+                        <div class="flex items-center space-x-3 flex-wrap gap-2"><label for="color-toggle" class="flex items-center cursor-pointer"><span class="mr-2 text-sm font-medium text-gray-600 dark:text-gray-300">Colores Diferentes</span><div class="relative"><input type="checkbox" id="color-toggle" class="sr-only"><div class="block bg-gray-200 dark:bg-gray-600 w-10 h-6 rounded-full"></div><div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition"></div></div></label><button id="export-excel" class="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg"><i class="fas fa-file-excel"></i> Excel</button><button id="export-csv" class="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg"><i class="fas fa-file-csv"></i> CSV</button><button id="add-provider-btn" class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700"><i class="fas fa-plus"></i> Añadir</button></div>
                     </div>
                     <div class="overflow-x-auto"><table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
-                        <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
-                            <tr>
-                                <th scope="col" class="px-2 py-3"></th>
-                                <th scope="col" class="px-6 py-3 min-w-[150px]">Proveedor</th>
-                                <th scope="col" class="px-6 py-3 text-center">Lunes</th>
-                                <th scope="col" class="px-6 py-3 text-center">Martes</th>
-                                <th scope="col" class="px-6 py-3 text-center">Miércoles</th>
-                                <th scope="col" class="px-6 py-3 text-center">Jueves</th>
-                                <th scope="col" class="px-6 py-3 text-center">Viernes</th>
-                                <th scope="col" class="px-6 py-3 text-center">Sábado</th>
-                                <th scope="col" class="px-6 py-3 text-center">Domingo</th>
-                                <th scope="col" class="px-6 py-3 text-center min-w-[100px]">Total (Kg)</th>
-                                <th scope="col" class="px-6 py-3 text-center min-w-[100px]">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody id="providers-table-body"></tbody>
-                        <tfoot class="font-semibold text-gray-700 dark:text-white bg-gray-50 dark:bg-gray-700"><tr id="table-footer"></tr></tfoot>
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400"><tr><th class="px-2 py-3"></th><th class="px-6 py-3 min-w-[150px]">Proveedor</th><th class="px-6 py-3 text-center">Lunes</th><th class="px-6 py-3 text-center">Martes</th><th class="px-6 py-3 text-center">Miércoles</th><th class="px-6 py-3 text-center">Jueves</th><th class="px-6 py-3 text-center">Viernes</th><th class="px-6 py-3 text-center">Sábado</th><th class="px-6 py-3 text-center">Domingo</th><th class="px-6 py-3 text-center min-w-[100px]">Total (Kg)</th><th class="px-6 py-3 text-center min-w-[100px]">Acciones</th></tr></thead>
+                        <tbody id="mp-table-body" data-list-name="Materia Prima"></tbody>
+                        <tfoot id="mp-table-footer" class="font-semibold text-gray-700 dark:text-white bg-gray-100 dark:bg-gray-700"></tfoot>
+                        <tbody><tr class="h-4"></tr></tbody>
+                        <tbody id="florets-table-body" data-list-name="Florets"></tbody>
+                        <tfoot id="florets-table-footer" class="font-semibold text-gray-700 dark:text-white bg-gray-100 dark:bg-gray-700"></tfoot>
                     </table></div>
                 </div>
             </main>
@@ -133,8 +120,8 @@
     </div>
 
     <!-- Modals and Toasts -->
-    <div id="provider-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden"><div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md transform transition-all"><div class="p-6"><h3 class="text-xl font-semibold mb-4" id="modal-title">Añadir Nuevo Proveedor</h3><form id="provider-form"><input type="hidden" id="provider-id"><div><label for="provider-name" class="block mb-2 text-sm font-medium">Nombre del Proveedor</label><input type="text" id="provider-name" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white" required></div><div class="mt-4"><label for="provider-category" class="block mb-2 text-sm font-medium">Categoría</label><input type="text" id="provider-category" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white" required></div><div class="flex justify-end items-center gap-4 mt-6"><button type="button" id="cancel-modal-btn" class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-600 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-500">Cancelar</button><button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700">Guardar</button></div></form></div></div></div>
-    <div id="confirm-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden"><div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md transform transition-all p-6 text-center"><i class="fas fa-exclamation-triangle text-4xl text-yellow-400 mb-4"></i><h3 class="text-lg font-semibold mb-2" id="confirm-title">¿Estás seguro?</h3><p class="text-gray-500 dark:text-gray-400 mb-6" id="confirm-text">Esta acción no se puede deshacer.</p><div class="flex justify-center items-center gap-4"><button id="confirm-cancel-btn" class="px-6 py-2 text-sm font-medium rounded-lg">Cancelar</button><button id="confirm-action-btn" class="px-6 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700">Eliminar</button></div></div></div>
+    <div id="provider-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden"><div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md transform transition-all"><div class="p-6"><h3 class="text-xl font-semibold mb-4" id="modal-title">Añadir Nuevo Proveedor</h3><form id="provider-form"><input type="hidden" id="provider-id"><div><label for="provider-name" class="block mb-2 text-sm font-medium">Nombre del Proveedor</label><input type="text" id="provider-name" class="bg-gray-50 border border-gray-300 text-sm rounded-lg w-full p-2.5 dark:bg-gray-700 dark:text-white" required></div><div class="mt-4"><label for="provider-category" class="block mb-2 text-sm font-medium">Categoría</label><input type="text" id="provider-category" class="bg-gray-50 border border-gray-300 text-sm rounded-lg w-full p-2.5 dark:bg-gray-700 dark:text-white" required></div><div class="mt-4"><label for="provider-list" class="block mb-2 text-sm font-medium">Sección</label><select id="provider-list" class="bg-gray-50 border border-gray-300 text-sm rounded-lg w-full p-2.5 dark:bg-gray-700 dark:text-white"><option value="Materia Prima">Materia Prima</option><option value="Florets">Florets</option></select></div><div class="flex justify-end items-center gap-4 mt-6"><button type="button" id="cancel-modal-btn" class="px-4 py-2 text-sm font-medium rounded-lg">Cancelar</button><button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg">Guardar</button></div></form></div></div></div>
+    <div id="confirm-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden"><div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md p-6 text-center"><i class="fas fa-exclamation-triangle text-4xl text-yellow-400 mb-4"></i><h3 class="text-lg font-semibold mb-2" id="confirm-title">¿Estás seguro?</h3><p class="text-gray-500 dark:text-gray-400 mb-6" id="confirm-text"></p><div class="flex justify-center gap-4"><button id="confirm-cancel-btn" class="px-6 py-2 text-sm font-medium rounded-lg">Cancelar</button><button id="confirm-action-btn" class="px-6 py-2 text-sm font-medium text-white bg-red-600 rounded-lg">Eliminar</button></div></div></div>
     <div id="toast-container" class="fixed bottom-5 right-5 z-50"></div>
 
     <script type="module">
@@ -142,33 +129,31 @@
         const TRELLO_API_KEY = "42c42b2aeb78d2b5048bc85c88041207";
         const TRELLO_API_TOKEN = "5d2c98ce4d6ca544fca293a91f7720b55d79832cdf431358705656707ea11e1b";
         const TRELLO_BOARD_ID = "iQAzgYtV";
-        const PROVIDERS_LIST_NAME = "Proveedores";
+        const LIST_NAMES = { MP: "Materia Prima", FLORETS: "Florets" };
         
         // --- APP CONFIGURATION ---
-        const WEEKLY_GOAL = 5000;
         const DAYS = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
 
         // --- DOM ELEMENTS ---
         const loadingIndicator = document.getElementById('loading-indicator');
         const mainContent = document.getElementById('main-content');
-        const tableBody = document.getElementById('providers-table-body');
+        const mpTableBody = document.getElementById('mp-table-body');
+        const floretsTableBody = document.getElementById('florets-table-body');
+        const mpTableFooter = document.getElementById('mp-table-footer');
+        const floretsTableFooter = document.getElementById('florets-table-footer');
+        const weekNumberSpan = document.getElementById('week-number');
         const filterInput = document.getElementById('filter-input');
         const addProviderBtn = document.getElementById('add-provider-btn');
         const providerModal = document.getElementById('provider-modal');
         const providerForm = document.getElementById('provider-form');
         const cancelModalBtn = document.getElementById('cancel-modal-btn');
-        const confirmModal = document.getElementById('confirm-modal');
         const themeToggle = document.getElementById('theme-toggle');
         const colorToggle = document.getElementById('color-toggle');
-        const exportCsvBtn = document.getElementById('export-csv');
-        const exportExcelBtn = document.getElementById('export-excel');
-        const toastContainer = document.getElementById('toast-container');
 
         // --- APP STATE ---
         let providersData = [];
-        let providersListId = null;
+        let listIds = {};
         let dailyChart = null, providerChart = null;
-        let draggedItem = null;
         let useDistinctColors = false;
 
         // --- TRELLO API CLIENT ---
@@ -177,16 +162,9 @@
                 const url = `https://api.trello.com/1${endpoint}?key=${TRELLO_API_KEY}&token=${TRELLO_API_TOKEN}`;
                 try {
                     const response = await fetch(url, options);
-                    if (!response.ok) {
-                        const errorText = await response.text();
-                        throw new Error(`Trello API Error: ${response.status} ${errorText}`);
-                    }
+                    if (!response.ok) { const errorText = await response.text(); throw new Error(`Trello API Error: ${response.status} ${errorText}`); }
                     return response.json();
-                } catch (error) {
-                    console.error(error);
-                    showError(error.message);
-                    return null;
-                }
+                } catch (error) { console.error(error); showError(error.message); return null; }
             },
             get: function(endpoint) { return this.request(endpoint); },
             put: function(endpoint, body) { return this.request(endpoint, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) }); },
@@ -196,23 +174,48 @@
 
         // --- INITIALIZATION ---
         async function initializeApp() {
-            if (!TRELLO_API_KEY.startsWith('INGRESA')) {
-                loadingIndicator.innerHTML = '<i class="fas fa-spinner fa-spin fa-3x text-primary-500"></i><p class="mt-4">Conectando con Trello...</p>';
-                const lists = await trelloApi.get(`/boards/${TRELLO_BOARD_ID}/lists`);
-                if (lists) {
-                    const providersList = lists.find(list => list.name === PROVIDERS_LIST_NAME);
-                    if (providersList) {
-                        providersListId = providersList.id;
-                        await loadProviders();
-                    } else {
-                        showError(`Error: No se encontró la lista "${PROVIDERS_LIST_NAME}" en tu tablero. Por favor, créala.`);
-                    }
-                }
-            } else {
+            if (TRELLO_API_KEY.startsWith('INGRESA')) {
                 showError('Por favor, ingresa tus credenciales de Trello en el código para comenzar.');
+                return;
+            }
+            loadingIndicator.innerHTML = '<i class="fas fa-spinner fa-spin fa-3x text-primary-500"></i><p class="mt-4">Conectando con Trello...</p>';
+            const lists = await trelloApi.get(`/boards/${TRELLO_BOARD_ID}/lists`);
+            if (!lists) return;
+            
+            const mpList = lists.find(l => l.name === LIST_NAMES.MP);
+            const floretsList = lists.find(l => l.name === LIST_NAMES.FLORETS);
+
+            if (mpList && floretsList) {
+                listIds[LIST_NAMES.MP] = mpList.id;
+                listIds[LIST_NAMES.FLORETS] = floretsList.id;
+                await loadWeekNumber();
+                await loadAllProviders();
+            } else {
+                showError(`Error: Asegúrate de que existan las listas "${LIST_NAMES.MP}" y "${LIST_NAMES.FLORETS}" en tu tablero.`);
             }
         }
 
+        async function loadWeekNumber() {
+            const boardData = await trelloApi.get(`/boards/${TRELLO_BOARD_ID}`);
+            if (boardData && boardData.desc) {
+                const match = boardData.desc.match(/WEEK_NUMBER:(\d+)/);
+                weekNumberSpan.textContent = match ? match[1] : new Date().getWeek();
+            } else {
+                weekNumberSpan.textContent = new Date().getWeek();
+            }
+        }
+
+        async function saveWeekNumber(number) {
+            const boardData = await trelloApi.get(`/boards/${TRELLO_BOARD_ID}`);
+            let desc = boardData.desc || '';
+            if (desc.match(/WEEK_NUMBER:(\d+)/)) {
+                desc = desc.replace(/WEEK_NUMBER:(\d+)/, `WEEK_NUMBER:${number}`);
+            } else {
+                desc += `\nWEEK_NUMBER:${number}`;
+            }
+            await trelloApi.put(`/boards/${TRELLO_BOARD_ID}`, { desc });
+        }
+        
         // --- DATA HANDLING & PARSING ---
         function parseCellValue(text = '') {
             const rawText = String(text);
@@ -228,25 +231,24 @@
 
         function generateColorFromString(str) {
             let hash = 0;
-            for (let i = 0; i < str.length; i++) {
-                hash = str.charCodeAt(i) + ((hash << 5) - hash);
-            }
-            const h = hash % 360;
-            return `hsl(${h}, 70%, 50%)`;
+            for (let i = 0; i < str.length; i++) { hash = str.charCodeAt(i) + ((hash << 5) - hash); }
+            return `hsl(${hash % 360}, 70%, 50%)`;
         }
 
-        async function loadProviders() {
-            const cards = await trelloApi.get(`/lists/${providersListId}/cards`);
-            if (!cards) return;
-            providersData = cards.map(card => {
+        async function loadAllProviders() {
+            const mpCards = await trelloApi.get(`/lists/${listIds[LIST_NAMES.MP]}/cards`);
+            const floretsCards = await trelloApi.get(`/lists/${listIds[LIST_NAMES.FLORETS]}/cards`);
+            if (!mpCards || !floretsCards) return;
+
+            const processCards = (cards, listName) => cards.map(card => {
                 let data = { category: '', values: {} };
-                try {
-                    if (card.desc) data = JSON.parse(card.desc);
-                } catch (e) { console.warn(`Could not parse description for card: ${card.name}`); }
-                const provider = { id: card.id, name: card.name, category: data.category, pos: card.pos };
+                try { if (card.desc) data = JSON.parse(card.desc); } catch (e) { console.warn(`Could not parse card: ${card.name}`); }
+                const provider = { id: card.id, name: card.name, category: data.category, pos: card.pos, listName };
                 DAYS.forEach(day => provider[day] = data.values[day] || '0');
                 return provider;
             });
+
+            providersData = [...processCards(mpCards, LIST_NAMES.MP), ...processCards(floretsCards, LIST_NAMES.FLORETS)];
             providersData.sort((a, b) => a.pos - b.pos);
             renderAll();
             loadingIndicator.classList.add('hidden');
@@ -256,58 +258,62 @@
         async function updateProvider(id, data) {
             const provider = providersData.find(p => p.id === id);
             if (!provider) return;
-            const descData = {
-                category: data.category !== undefined ? data.category : provider.category,
-                values: {}
-            };
-            DAYS.forEach(day => {
-                descData.values[day] = data[day] !== undefined ? data[day] : provider[day];
-            });
-            const updatePayload = {
-                name: data.name !== undefined ? data.name : provider.name,
-                desc: JSON.stringify(descData, null, 2)
-            };
+            const descData = { category: data.category !== undefined ? data.category : provider.category, values: {} };
+            DAYS.forEach(day => { descData.values[day] = data[day] !== undefined ? data[day] : provider[day]; });
+            const updatePayload = { name: data.name !== undefined ? data.name : provider.name, desc: JSON.stringify(descData, null, 2) };
+            if (data.listName) updatePayload.idList = listIds[data.listName];
+            
             await trelloApi.put(`/cards/${id}`, updatePayload);
+            
             const localProvider = providersData.find(p => p.id === id);
-            if (localProvider) {
-                Object.assign(localProvider, data);
-                renderAll();
-            } else {
-                await loadProviders();
-            }
+            if (localProvider) { Object.assign(localProvider, data); renderAll(); } 
+            else { await loadAllProviders(); }
         }
 
         async function addProvider(data) {
             const descData = { category: data.category, values: DAYS.reduce((acc, day) => ({...acc, [day]: '0'}), {}) };
-            await trelloApi.post('/cards', { idList: providersListId, name: data.name, desc: JSON.stringify(descData, null, 2), pos: 'bottom' });
-            await loadProviders();
+            await trelloApi.post('/cards', { idList: listIds[data.listName], name: data.name, desc: JSON.stringify(descData, null, 2), pos: 'bottom' });
+            await loadAllProviders();
         }
 
         async function deleteProvider(id) {
             await trelloApi.delete(`/cards/${id}`);
-            await loadProviders();
+            await loadAllProviders();
         }
         
-        async function updateCardOrder(cardIds) {
-            for (const id of cardIds) {
-                await trelloApi.put(`/cards/${id}`, { pos: 'bottom' });
-            }
-            await loadProviders();
-        }
-
-        // --- RENDERING, DASHBOARD, CHARTS ---
-        function renderAll() { renderTable(); updateDashboard(); }
+        // --- RENDERING & UI ---
+        function renderAll() { renderTables(); updateDashboard(); }
         
-        function renderTable() {
+        function renderTables() {
             const filterText = filterInput.value.toLowerCase();
             const filteredData = providersData.filter(p => p.name.toLowerCase().includes(filterText));
-            tableBody.innerHTML = '';
-            if (filteredData.length === 0) {
-                tableBody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-gray-500">No se encontraron proveedores.</td></tr>`;
-                renderFooter([]);
+            
+            const mpData = filteredData.filter(p => p.listName === LIST_NAMES.MP);
+            const floretsData = filteredData.filter(p => p.listName === LIST_NAMES.FLORETS);
+
+            populateTable(mpTableBody, mpData);
+            populateTable(floretsTableBody, floretsData);
+
+            renderFooter(mpTableFooter, mpData, "TOTAL MATERIA PRIMA");
+            renderFooter(floretsTableFooter, floretsData, "TOTAL FLORETS");
+        }
+
+        function populateTable(tbody, data) {
+            tbody.innerHTML = '';
+            if (data.length === 0) {
+                const header = document.createElement('tr');
+                header.className = "table-section-header";
+                header.innerHTML = `<td colspan="11" class="px-6 py-2 text-left font-bold text-gray-600 dark:text-gray-300">${tbody.dataset.listName} (Vacío)</td>`;
+                tbody.appendChild(header);
                 return;
             }
-            filteredData.forEach(provider => {
+
+            const header = document.createElement('tr');
+            header.className = "table-section-header";
+            header.innerHTML = `<td colspan="11" class="px-6 py-2 text-left font-bold text-gray-600 dark:text-gray-300">${tbody.dataset.listName}</td>`;
+            tbody.appendChild(header);
+
+            data.forEach(provider => {
                 const row = document.createElement('tr');
                 row.className = 'bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600';
                 row.setAttribute('draggable', 'true');
@@ -321,31 +327,19 @@
                     const rawValue = provider[day] || '0';
                     const parsed = parseCellValue(rawValue);
                     total += parsed.numericValue;
-                    dailyValues += `
-                        <td class="px-3 py-3 text-center">
-                            <div contenteditable="true" data-field="${day}" class="p-1 rounded-md text-lg font-medium">${rawValue}</div>
-                            <div class="text-xs text-gray-500 dark:text-gray-400 mt-1 h-4">${parsed.description}</div>
-                        </td>`;
+                    dailyValues += `<td class="px-3 py-3 text-center"><div contenteditable="true" data-field="${day}" class="p-1 rounded-md text-lg font-medium">${rawValue}</div><div class="text-xs text-gray-500 dark:text-gray-400 mt-1 h-4">${parsed.description}</div></td>`;
                 });
 
-                row.innerHTML = `
-                    <td class="px-2 py-4 text-center text-gray-400 drag-handle"><i class="fas fa-grip-vertical"></i></td>
-                    <th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white" style="border-left: 4px solid ${providerColor};">${provider.name} <br> <span class="text-xs text-primary-500 font-normal">${provider.category || ''}</span></th>
-                    ${dailyValues}
-                    <td class="px-6 py-4 text-center font-bold">${total.toFixed(1)}</td>
-                    <td class="px-6 py-4 text-center space-x-4">
-                        <button class="text-blue-500 hover:text-blue-700 edit-btn" title="Editar Proveedor"><i class="fas fa-pencil-alt"></i></button>
-                        <button class="text-red-500 hover:text-red-700 delete-btn" title="Eliminar Proveedor"><i class="fas fa-trash-alt"></i></button>
-                    </td>`;
-                tableBody.appendChild(row);
+                row.innerHTML = `<td class="px-2 py-4 text-center text-gray-400 drag-handle"><i class="fas fa-grip-vertical"></i></td><th scope="row" class="px-6 py-4 font-medium" style="border-left: 4px solid ${providerColor};">${provider.name} <br> <span class="text-xs text-primary-500 font-normal">${provider.category || ''}</span></th>${dailyValues}<td class="px-6 py-4 text-center font-bold">${total.toFixed(1)}</td><td class="px-6 py-4 text-center space-x-4"><button class="text-blue-500 hover:text-blue-700 edit-btn"><i class="fas fa-pencil-alt"></i></button><button class="text-red-500 hover:text-red-700 delete-btn"><i class="fas fa-trash-alt"></i></button></td>`;
+                tbody.appendChild(row);
             });
-            renderFooter(filteredData);
-            attachTableEventListeners();
+            attachTableEventListeners(tbody);
         }
 
-        function renderFooter(data) {
-            const footerRow = document.getElementById('table-footer');
-            footerRow.innerHTML = '<td class="px-6 py-3 font-extrabold" colspan="2">TOTAL GENERAL</td>';
+        function renderFooter(tfoot, data, title) {
+            tfoot.innerHTML = '';
+            const footerRow = tfoot.insertRow();
+            footerRow.innerHTML = `<td class="px-6 py-3 font-extrabold" colspan="2">${title}</td>`;
             let grandTotal = 0;
             DAYS.forEach(day => {
                 const dayTotal = data.reduce((sum, p) => sum + parseCellValue(p[day]).numericValue, 0);
@@ -356,19 +350,21 @@
         }
 
         function updateDashboard() {
-            const totalQuantity = providersData.reduce((sum, p) => sum + DAYS.reduce((daySum, day) => daySum + parseCellValue(p[day]).numericValue, 0), 0);
-            const progress = Math.min((totalQuantity / WEEKLY_GOAL) * 100, 100);
-            const providerCount = providersData.length;
-            const dailyAverage = totalQuantity > 0 ? totalQuantity / 7 : 0;
+            const mpData = providersData.filter(p => p.listName === LIST_NAMES.MP);
+            const floretsData = providersData.filter(p => p.listName === LIST_NAMES.FLORETS);
+            
+            const mpTotal = mpData.reduce((sum, p) => sum + DAYS.reduce((dSum, day) => dSum + parseCellValue(p[day]).numericValue, 0), 0);
+            const floretsTotal = floretsData.reduce((sum, p) => sum + DAYS.reduce((dSum, day) => dSum + parseCellValue(p[day]).numericValue, 0), 0);
+            
+            document.getElementById('mp-total').textContent = `${mpTotal.toFixed(1)} Kg`;
+            document.getElementById('florets-total').textContent = `${floretsTotal.toFixed(1)} Kg`;
+            document.getElementById('provider-count').textContent = providersData.length;
+
             const dailyTotals = DAYS.map(day => providersData.reduce((sum, p) => sum + parseCellValue(p[day]).numericValue, 0));
             const peakDayValue = Math.max(...dailyTotals);
             const peakDayIndex = dailyTotals.indexOf(peakDayValue);
-            const peakDay = peakDayValue > 0 ? DAYS[peakDayIndex].charAt(0).toUpperCase() + DAYS[peakDayIndex].slice(1) : '-';
-            document.getElementById('total-quantity-progress').textContent = `${totalQuantity.toFixed(1)} Kg`;
-            document.getElementById('progress-bar').style.width = `${progress}%`;
-            document.getElementById('provider-count').textContent = providerCount;
-            document.getElementById('daily-average').textContent = `${dailyAverage.toFixed(1)} Kg`;
-            document.getElementById('peak-day').textContent = peakDay;
+            document.getElementById('peak-day').textContent = peakDayValue > 0 ? DAYS[peakDayIndex].charAt(0).toUpperCase() + DAYS[peakDayIndex].slice(1) : '-';
+            
             updateDailyChart(dailyTotals);
             updateProviderChart();
         }
@@ -382,24 +378,19 @@
             const topProviders = providerTotals.slice(0, 10); 
             const otherTotal = providerTotals.slice(10).reduce((sum, p) => sum + p.total, 0); 
             if (otherTotal > 0) topProviders.push({ name: 'Otros', total: otherTotal }); 
-            
             const defaultColors = ['#1d4ed8', '#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe', '#1e3a8a', '#1e40af', '#172554'];
             const backgroundColors = useDistinctColors ? topProviders.map(p => generateColorFromString(p.name)) : defaultColors;
-
             const chartData = { labels: topProviders.map(p => p.name), datasets: [{ data: topProviders.map(p => p.total), backgroundColor: backgroundColors, hoverOffset: 4 }] }; 
-            
             if (providerChart) { providerChart.data = chartData; providerChart.update(); } 
             else { providerChart = new Chart(ctx, { type: 'doughnut', data: chartData, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: document.documentElement.classList.contains('dark') ? '#fff' : '#333' } } } } }); } 
         }
 
         // --- EVENT LISTENERS ---
-        function attachTableEventListeners() {
-            tableBody.querySelectorAll('tr').forEach(row => {
+        function attachTableEventListeners(tbody) {
+            tbody.querySelectorAll('tr:not(.table-section-header)').forEach(row => {
                 const id = row.dataset.id;
                 row.querySelectorAll('[contenteditable="true"]').forEach(cell => {
-                    cell.addEventListener('blur', (e) => {
-                        updateProvider(id, { [e.target.dataset.field]: e.target.textContent });
-                    });
+                    cell.addEventListener('blur', (e) => updateProvider(id, { [e.target.dataset.field]: e.target.textContent }));
                     cell.addEventListener('keydown', (e) => e.key === 'Enter' && (e.preventDefault(), e.target.blur()));
                 });
                 row.querySelector('.edit-btn').addEventListener('click', () => openEditModal(id));
@@ -410,39 +401,55 @@
                 row.addEventListener('dragend', handleDragEnd);
             });
         }
-        filterInput.addEventListener('input', renderTable);
+        weekNumberSpan.addEventListener('blur', (e) => saveWeekNumber(e.target.textContent));
+        filterInput.addEventListener('input', renderTables);
         addProviderBtn.addEventListener('click', openAddModal);
         cancelModalBtn.addEventListener('click', () => providerModal.classList.add('hidden'));
         providerForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const id = document.getElementById('provider-id').value;
-            const data = { name: document.getElementById('provider-name').value, category: document.getElementById('provider-category').value };
+            const data = { name: document.getElementById('provider-name').value, category: document.getElementById('provider-category').value, listName: document.getElementById('provider-list').value };
             if (id) { updateProvider(id, data); } else { addProvider(data); }
             providerModal.classList.add('hidden');
         });
         themeToggle.addEventListener('click', () => { document.documentElement.classList.toggle('dark'); const isDark = document.documentElement.classList.contains('dark'); document.getElementById('theme-icon-sun').classList.toggle('hidden', isDark); document.getElementById('theme-icon-moon').classList.toggle('hidden', !isDark); if(providerChart) { providerChart.options.plugins.legend.labels.color = isDark ? '#fff' : '#333'; providerChart.update(); } if(dailyChart) { dailyChart.options.scales.y.ticks.color = isDark ? '#fff' : '#333'; dailyChart.options.scales.x.ticks.color = isDark ? '#fff' : '#333'; dailyChart.update(); } });
-        colorToggle.addEventListener('change', (e) => {
-            useDistinctColors = e.target.checked;
-            renderAll();
-        });
-        exportCsvBtn.addEventListener('click', () => { let csvContent = "data:text/csv;charset=utf-8,"; const headers = ['Proveedor', 'Categoría', ...DAYS, 'Total']; csvContent += headers.join(',') + '\r\n'; providersData.forEach(p => { const total = DAYS.reduce((sum, day) => sum + parseCellValue(p[day]).numericValue, 0); const row = [p.name, p.category || '', ...DAYS.map(day => `"${p[day] || '0'}"`), total.toFixed(1)]; csvContent += row.join(',') + '\r\n'; }); const link = document.createElement("a"); link.setAttribute("href", encodeURI(csvContent)); link.setAttribute("download", "programacion_materia_prima.csv"); document.body.appendChild(link); link.click(); document.body.removeChild(link); showToast('Descarga CSV completada'); });
-        exportExcelBtn.addEventListener('click', () => { const data = providersData.map(p => { const total = DAYS.reduce((sum, day) => sum + parseCellValue(p[day]).numericValue, 0); let row = { Proveedor: p.name, Categoría: p.category || '' }; DAYS.forEach(day => row[day.charAt(0).toUpperCase() + day.slice(1)] = p[day] || '0'); row.Total = total; return row; }); const ws = XLSX.utils.json_to_sheet(data); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Programación"); XLSX.writeFile(wb, "ProgramacionMateriaPrima.xlsx"); showToast('Descarga Excel completada'); });
-
-        // --- UTILITY, MODAL, TOAST FUNCTIONS ---
+        colorToggle.addEventListener('change', (e) => { useDistinctColors = e.target.checked; renderAll(); });
+        
+        // --- UTILITY, MODAL, TOAST, DRAG&DROP ---
         function showError(message) { loadingIndicator.innerHTML = `<p class="text-red-500 font-semibold">${message}</p>`; }
         function openAddModal() { providerForm.reset(); document.getElementById('provider-id').value = ''; document.getElementById('modal-title').textContent = 'Añadir Nuevo Proveedor'; providerModal.classList.remove('hidden'); }
-        function openEditModal(id) { const provider = providersData.find(p => p.id === id); if (!provider) return; providerForm.reset(); document.getElementById('provider-id').value = id; document.getElementById('provider-name').value = provider.name; document.getElementById('provider-category').value = provider.category || ''; document.getElementById('modal-title').textContent = 'Editar Proveedor'; providerModal.classList.remove('hidden'); }
-        function showConfirmModal(text, onConfirm) { document.getElementById('confirm-text').textContent = text; confirmModal.classList.remove('hidden'); const confirmBtn = document.getElementById('confirm-action-btn'); const cancelBtn = document.getElementById('confirm-cancel-btn'); const confirmClickHandler = () => { onConfirm(); hide(); }; const hide = () => { confirmModal.classList.add('hidden'); confirmBtn.removeEventListener('click', confirmClickHandler); cancelBtn.removeEventListener('click', hide); }; confirmBtn.addEventListener('click', confirmClickHandler, { once: true }); cancelBtn.addEventListener('click', hide, { once: true }); }
-        function showToast(message) { const toast = document.createElement('div'); toast.className = 'toast-enter bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4 w-80'; toast.innerHTML = `<div class="flex items-start"><div class="flex-shrink-0"><i class="fas fa-check-circle text-green-500 text-xl"></i></div><div class="ml-3 w-0 flex-1 pt-0.5"><p class="text-sm font-medium text-gray-900 dark:text-white">${message}</p><a href="mailto:?subject=Reporte de Materia Prima&body=Adjunto el reporte de la programación de materia prima." class="mt-2 text-sm font-medium text-primary-600 dark:text-primary-500 hover:underline">Compartir por Correo</a></div><div class="ml-4 flex-shrink-0 flex"><button class="inline-flex text-gray-400 dark:text-gray-500 hover:text-gray-500 dark:hover:text-gray-300" onclick="this.closest('.toast-enter').remove()"><i class="fas fa-times"></i></button></div></div>`; toastContainer.appendChild(toast); setTimeout(() => toast.remove(), 5000); }
+        function openEditModal(id) { const provider = providersData.find(p => p.id === id); if (!provider) return; providerForm.reset(); document.getElementById('provider-id').value = id; document.getElementById('provider-name').value = provider.name; document.getElementById('provider-category').value = provider.category || ''; document.getElementById('provider-list').value = provider.listName; document.getElementById('modal-title').textContent = 'Editar Proveedor'; providerModal.classList.remove('hidden'); }
+        function showConfirmModal(text, onConfirm) { document.getElementById('confirm-text').textContent = text; const confirmModal = document.getElementById('confirm-modal'); confirmModal.classList.remove('hidden'); const confirmBtn = document.getElementById('confirm-action-btn'); const cancelBtn = document.getElementById('confirm-cancel-btn'); const confirmClickHandler = () => { onConfirm(); hide(); }; const hide = () => { confirmModal.classList.add('hidden'); confirmBtn.removeEventListener('click', confirmClickHandler); cancelBtn.removeEventListener('click', hide); }; confirmBtn.addEventListener('click', confirmClickHandler, { once: true }); cancelBtn.addEventListener('click', hide, { once: true }); }
+        function showToast(message) { const toast = document.createElement('div'); toast.className = 'toast-enter bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4 w-80'; toast.innerHTML = `<div class="flex items-start"><div class="flex-shrink-0"><i class="fas fa-check-circle text-green-500 text-xl"></i></div><div class="ml-3 w-0 flex-1 pt-0.5"><p class="text-sm font-medium">${message}</p><a href="mailto:?subject=Reporte de Materia Prima&body=Adjunto el reporte." class="mt-2 text-sm font-medium text-primary-600 hover:underline">Compartir por Correo</a></div><div class="ml-4 flex-shrink-0 flex"><button class="inline-flex text-gray-400 hover:text-gray-500" onclick="this.closest('.toast-enter').remove()"><i class="fas fa-times"></i></button></div></div>`; document.getElementById('toast-container').appendChild(toast); setTimeout(() => toast.remove(), 5000); }
         
-        // --- DRAG & DROP FUNCTIONS ---
+        let draggedItem = null;
         function handleDragStart(e) { draggedItem = e.target; setTimeout(() => e.target.classList.add('dragging'), 0); }
         function handleDragEnd(e) { e.target.classList.remove('dragging'); draggedItem = null; }
-        function handleDragOver(e) { e.preventDefault(); const afterElement = getDragAfterElement(tableBody, e.clientY); const currentElement = document.querySelector('.dragging'); if (afterElement == null) { tableBody.appendChild(currentElement); } else { tableBody.insertBefore(currentElement, afterElement); } }
-        function getDragAfterElement(container, y) { const draggableElements = [...container.querySelectorAll('tr:not(.dragging)')]; return draggableElements.reduce((closest, child) => { const box = child.getBoundingClientRect(); const offset = y - box.top - box.height / 2; if (offset < 0 && offset > closest.offset) { return { offset: offset, element: child }; } else { return closest; } }, { offset: Number.NEGATIVE_INFINITY }).element; }
-        async function handleDrop(e) { e.preventDefault(); const newOrderIds = [...tableBody.querySelectorAll('tr')].map(tr => tr.dataset.id); await updateCardOrder(newOrderIds); }
+        function handleDragOver(e) { e.preventDefault(); const container = e.target.closest('tbody'); if (!container) return; const afterElement = getDragAfterElement(container, e.clientY); const currentElement = document.querySelector('.dragging'); if (afterElement == null) { container.appendChild(currentElement); } else { container.insertBefore(currentElement, afterElement); } }
+        function getDragAfterElement(container, y) { const draggableElements = [...container.querySelectorAll('tr:not(.dragging):not(.table-section-header)')]; return draggableElements.reduce((closest, child) => { const box = child.getBoundingClientRect(); const offset = y - box.top - box.height / 2; if (offset < 0 && offset > closest.offset) { return { offset: offset, element: child }; } else { return closest; } }, { offset: Number.NEGATIVE_INFINITY }).element; }
+        async function handleDrop(e) {
+            e.preventDefault();
+            if (!draggedItem) return;
+            const targetListBody = draggedItem.closest('tbody');
+            const targetListName = targetListBody.dataset.listName;
+            const cardId = draggedItem.dataset.id;
+            
+            // Update the card's list if it moved to a new section
+            const originalProvider = providersData.find(p => p.id === cardId);
+            if (originalProvider && originalProvider.listName !== targetListName) {
+                await trelloApi.put(`/cards/${cardId}`, { idList: listIds[targetListName] });
+            }
+
+            // Update positions in the target list
+            const newOrderedIds = [...targetListBody.querySelectorAll('tr:not(.table-section-header)')].map(tr => tr.dataset.id);
+            for (const id of newOrderedIds) {
+                await trelloApi.put(`/cards/${id}`, { pos: 'bottom' });
+            }
+            await loadAllProviders(); // Reload everything to ensure consistency
+        }
 
         // --- START THE APP ---
+        Date.prototype.getWeek = function() { var d = new Date(Date.UTC(this.getFullYear(), this.getMonth(), this.getDate())); var dayNum = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - dayNum); var yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1)); return Math.ceil((((d - yearStart) / 86400000) + 1)/7); }
         document.addEventListener('DOMContentLoaded', () => {
             if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.classList.add('dark'); }
             const isDark = document.documentElement.classList.contains('dark');
@@ -453,6 +460,3 @@
     </script>
 </body>
 </html>
-
-
-
